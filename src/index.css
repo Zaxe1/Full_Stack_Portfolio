@@ -1,0 +1,199 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #050810;
+    color: #e0e8ff;
+    font-family: 'Rajdhani', sans-serif;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #020408;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #00f0ff40;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #00f0ff80;
+  }
+}
+
+@layer utilities {
+  .text-glow-blue {
+    text-shadow: 0 0 10px #00f0ff, 0 0 30px #00f0ff60;
+  }
+
+  .text-glow-pink {
+    text-shadow: 0 0 10px #ff2d78, 0 0 30px #ff2d7860;
+  }
+
+  .text-glow-yellow {
+    text-shadow: 0 0 10px #f5e642, 0 0 30px #f5e64260;
+  }
+
+  .border-glow-blue {
+    border-color: #00f0ff;
+    box-shadow: 0 0 8px #00f0ff40, inset 0 0 8px #00f0ff10;
+  }
+
+  .border-glow-pink {
+    border-color: #ff2d78;
+    box-shadow: 0 0 8px #ff2d7840, inset 0 0 8px #ff2d7810;
+  }
+
+  .border-glow-yellow {
+    border-color: #f5e642;
+    box-shadow: 0 0 8px #f5e64240, inset 0 0 8px #f5e64210;
+  }
+
+  .glass {
+    background: rgba(10, 15, 30, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .glass-dark {
+    background: rgba(5, 8, 16, 0.8);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .cyber-grid-bg {
+    background-image: linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .clip-corner {
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  }
+
+  .clip-corner-sm {
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+
+  .scanline::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, 0.08) 2px,
+      rgba(0, 0, 0, 0.08) 4px
+    );
+    pointer-events: none;
+  }
+
+  .neon-border-animated {
+    position: relative;
+  }
+
+  .neon-border-animated::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background: linear-gradient(90deg, #00f0ff, #ff2d78, #f5e642, #00f0ff);
+    background-size: 300% 100%;
+    animation: borderFlow 3s linear infinite;
+    border-radius: inherit;
+    z-index: -1;
+  }
+
+  .neon-border-animated::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    background: #0a0f1e;
+    border-radius: inherit;
+    z-index: -1;
+  }
+}
+
+/* Glitch text effect */
+.glitch-text {
+  position: relative;
+}
+
+.glitch-text::before,
+.glitch-text::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.glitch-text::before {
+  color: #ff2d78;
+  animation: glitch2 3s infinite;
+  clip-path: polygon(0 20%, 100% 20%, 100% 45%, 0 45%);
+}
+
+.glitch-text::after {
+  color: #00f0ff;
+  animation: glitch2 3s infinite reverse;
+  clip-path: polygon(0 55%, 100% 55%, 100% 80%, 0 80%);
+}
+
+@keyframes glitch2 {
+  0%, 90%, 100% { transform: translate(0); opacity: 0; }
+  92% { transform: translate(-3px, 1px); opacity: 0.8; }
+  94% { transform: translate(3px, -1px); opacity: 0.8; }
+  96% { transform: translate(-2px, 2px); opacity: 0.6; }
+  98% { transform: translate(1px, -1px); opacity: 0; }
+}
+
+@keyframes borderFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Typing cursor */
+.typing-cursor::after {
+  content: '|';
+  animation: blink 1s step-end infinite;
+  color: #00f0ff;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Scan line overlay */
+.scan-overlay {
+  position: fixed;
+  top: -100%;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #00f0ff40, transparent);
+  animation: scan 6s linear infinite;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+@keyframes scan {
+  0% { top: -3px; }
+  100% { top: 100vh; }
+}
