@@ -277,6 +277,7 @@ function SchemaLightbox({ project, onClose }: { project: Project; onClose: () =>
   const a = accentMap[project.accentColor];
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
   const dragState = useRef<{ dragging: boolean; startX: number; startY: number; originX: number; originY: number }>({
     dragging: false,
     startX: 0,
@@ -302,10 +303,21 @@ function SchemaLightbox({ project, onClose }: { project: Project; onClose: () =>
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      else if (e.key === '+' || e.key === '=') zoomIn();
-      else if (e.key === '-' || e.key === '_') zoomOut();
-      else if (e.key === '0') reset();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        zoomIn();
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        zoomOut();
+      } else if (e.key === '0') {
+        e.preventDefault();
+        reset();
+      }
     };
     window.addEventListener('keydown', handleKey);
     const prevOverflow = document.body.style.overflow;
@@ -330,6 +342,7 @@ function SchemaLightbox({ project, onClose }: { project: Project; onClose: () =>
       originX: offset.x,
       originY: offset.y,
     };
+    setDragging(true);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
 
@@ -343,6 +356,7 @@ function SchemaLightbox({ project, onClose }: { project: Project; onClose: () =>
 
   const endDrag = () => {
     dragState.current.dragging = false;
+    setDragging(false);
   };
 
   return (
@@ -424,8 +438,8 @@ function SchemaLightbox({ project, onClose }: { project: Project; onClose: () =>
           className="max-h-full max-w-full select-none object-contain"
           style={{
             transform: `translate(${offset.x}px, ${offset.y}px) scale(${clamp(scale)})`,
-            transition: dragState.current.dragging ? 'none' : 'transform 0.15s ease-out',
-            cursor: scale > 1 ? (dragState.current.dragging ? 'grabbing' : 'grab') : 'zoom-in',
+            transition: dragging ? 'none' : 'transform 0.15s ease-out',
+            cursor: scale > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in',
           }}
         />
       </div>
