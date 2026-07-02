@@ -35,8 +35,13 @@ export default {
         'float': 'float 6s ease-in-out infinite',
         'border-flow': 'borderFlow 3s linear infinite',
         'type': 'typing 3s steps(30) 1s both',
+        'fade-in': 'fadeIn 0.2s ease-out',
       },
       keyframes: {
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
         glitch: {
           '0%, 90%, 100%': { transform: 'translate(0)', clipPath: 'none', opacity: '1' },
           '92%': { transform: 'translate(-3px, 1px)', clipPath: 'polygon(0 20%, 100% 20%, 100% 40%, 0 40%)', opacity: '0.9' },
