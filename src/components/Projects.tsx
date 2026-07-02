@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ExternalLink, Github, Code2, Database } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { ExternalLink, Github, Code2, Database, ZoomIn, ZoomOut, X, Maximize2 } from 'lucide-react';
 const sneakersImg = new URL('../assets/images/projects/Sneakers.png', import.meta.url).href;
 const trollchefImg = new URL('../assets/images/projects/Screenshot_2026-07-01_174140.png', import.meta.url).href;
 const colorImg = new URL('../assets/images/projects/color.png', import.meta.url).href;
@@ -207,7 +207,7 @@ function ProjectCard({ project }: { project: Project }) {
   );
 }
 
-function SchemaPanel({ project }: { project: Project }) {
+function SchemaPanel({ project, onOpen }: { project: Project; onOpen: () => void }) {
   const a = accentMap[project.accentColor];
 
   return (
@@ -233,19 +233,32 @@ function SchemaPanel({ project }: { project: Project }) {
       </div>
 
       <div className="relative bg-cyber-darker p-3 sm:p-4">
-        <div
-          className={`relative overflow-hidden rounded border ${a.border} bg-[#0a0e18] shadow-[inset_0_0_24px_rgba(0,0,0,0.45)]`}
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Expand ${project.title} database schema`}
+          className={`group/schema relative block w-full overflow-hidden rounded border ${a.border} bg-[#0a0e18] shadow-[inset_0_0_24px_rgba(0,0,0,0.45)] cursor-zoom-in transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40`}
         >
           <div className="flex min-h-[200px] sm:min-h-[220px] items-center justify-center p-3 sm:p-4">
             <img
               src={project.schemaImage}
               alt={`${project.title} database schema`}
-              className="max-h-[200px] sm:max-h-[220px] w-full object-contain object-center"
+              className="max-h-[200px] sm:max-h-[220px] w-full object-contain object-center transition-transform duration-500 group-hover/schema:scale-105"
             />
           </div>
           <div className="pointer-events-none absolute inset-0 rounded ring-1 ring-inset ring-white/5" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-cyber-darker/80 to-transparent" />
-        </div>
+
+          {/* Expand hint overlay */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-cyber-dark/40 opacity-0 transition-opacity duration-300 group-hover/schema:opacity-100">
+            <span
+              className={`flex items-center gap-2 rounded-full border ${a.border} bg-cyber-dark/80 px-3 py-1.5 font-mono text-[10px] tracking-widest uppercase ${a.text}`}
+            >
+              <Maximize2 size={12} />
+              Click to zoom
+            </span>
+          </div>
+        </button>
       </div>
 
       <div className={`flex items-center justify-between border-t ${a.border} bg-cyber-dark/50 px-4 py-2`}>
@@ -256,7 +269,183 @@ function SchemaPanel({ project }: { project: Project }) {
   );
 }
 
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 5;
+const ZOOM_STEP = 0.5;
+
+function SchemaLightbox({ project, onClose }: { project: Project; onClose: () => void }) {
+  const a = accentMap[project.accentColor];
+  const [scale, setScale] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const dragState = useRef<{ dragging: boolean; startX: number; startY: number; originX: number; originY: number }>({
+    dragging: false,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+  });
+
+  const clamp = (value: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value));
+
+  const zoomTo = useCallback((next: number) => {
+    const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+    setScale(clamped);
+    if (clamped === 1) setOffset({ x: 0, y: 0 });
+  }, []);
+
+  const zoomIn = useCallback(() => zoomTo(scale + ZOOM_STEP), [scale, zoomTo]);
+  const zoomOut = useCallback(() => zoomTo(scale - ZOOM_STEP), [scale, zoomTo]);
+  const reset = useCallback(() => {
+    setScale(1);
+    setOffset({ x: 0, y: 0 });
+  }, []);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === '+' || e.key === '=') zoomIn();
+      else if (e.key === '-' || e.key === '_') zoomOut();
+      else if (e.key === '0') reset();
+    };
+    window.addEventListener('keydown', handleKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose, zoomIn, zoomOut, reset]);
+
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    zoomTo(scale + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (scale <= 1) return;
+    dragState.current = {
+      dragging: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: offset.x,
+      originY: offset.y,
+    };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!dragState.current.dragging) return;
+    setOffset({
+      x: dragState.current.originX + (e.clientX - dragState.current.startX),
+      y: dragState.current.originY + (e.clientY - dragState.current.startY),
+    });
+  };
+
+  const endDrag = () => {
+    dragState.current.dragging = false;
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex flex-col bg-cyber-darker/95 backdrop-blur-sm animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${project.title} database schema`}
+      onClick={onClose}
+    >
+      {/* Header bar */}
+      <div
+        className={`relative z-10 flex items-center justify-between border-b ${a.border} bg-cyber-dark/80 px-4 py-3 sm:px-6`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-2">
+          <Database size={15} className={`${a.text} opacity-80`} />
+          <p className={`font-mono text-xs sm:text-sm tracking-[0.2em] uppercase ${a.text}`}>
+            {project.title} · Database Schema
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={zoomOut}
+            disabled={scale <= ZOOM_MIN}
+            aria-label="Zoom out"
+            className={`flex h-9 w-9 items-center justify-center rounded border ${a.border} bg-cyber-dark/60 text-white/80 transition-all hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30`}
+          >
+            <ZoomOut size={16} />
+          </button>
+          <span className="w-12 text-center font-mono text-xs text-gray-300">
+            {Math.round(scale * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={zoomIn}
+            disabled={scale >= ZOOM_MAX}
+            aria-label="Zoom in"
+            className={`flex h-9 w-9 items-center justify-center rounded border ${a.border} bg-cyber-dark/60 text-white/80 transition-all hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30`}
+          >
+            <ZoomIn size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={reset}
+            aria-label="Reset zoom"
+            className={`hidden sm:flex h-9 items-center rounded border ${a.border} bg-cyber-dark/60 px-3 font-mono text-[10px] tracking-widest uppercase text-white/70 transition-all hover:bg-white/10`}
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-9 w-9 items-center justify-center rounded border border-white/20 bg-cyber-dark/60 text-white/80 transition-all hover:bg-cyber-pink/20 hover:border-cyber-pink/60 hover:text-cyber-pink"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      </div>
+
+      {/* Image viewport */}
+      <div
+        className="relative flex flex-1 items-center justify-center overflow-hidden p-4 sm:p-8"
+        onClick={onClose}
+        onWheel={handleWheel}
+      >
+        <img
+          src={project.schemaImage}
+          alt={`${project.title} database schema`}
+          draggable={false}
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={() => (scale > 1 ? reset() : zoomTo(2))}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endDrag}
+          onPointerLeave={endDrag}
+          className="max-h-full max-w-full select-none object-contain"
+          style={{
+            transform: `translate(${offset.x}px, ${offset.y}px) scale(${clamp(scale)})`,
+            transition: dragState.current.dragging ? 'none' : 'transform 0.15s ease-out',
+            cursor: scale > 1 ? (dragState.current.dragging ? 'grabbing' : 'grab') : 'zoom-in',
+          }}
+        />
+      </div>
+
+      {/* Footer hint */}
+      <div
+        className={`relative z-10 flex items-center justify-center gap-3 border-t ${a.border} bg-cyber-dark/80 px-4 py-2`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <span className="font-mono text-[10px] tracking-wide text-gray-500">
+          Scroll or +/- to zoom · Drag to pan · Double-click to toggle · Esc to close
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export default function Projects() {
+  const [activeSchema, setActiveSchema] = useState<Project | null>(null);
+
   return (
     <section id="projects" className="relative py-28 bg-cyber-darker cyber-grid-bg">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-cyber-yellow/20 to-transparent" />
@@ -285,11 +474,15 @@ export default function Projects() {
               <div key={project.title} className="flex flex-col gap-3">
                 <ProjectCard project={project} />
                 <div className={`mx-1 h-px bg-gradient-to-r ${a.topLine}`} />
-                <SchemaPanel project={project} />
+                <SchemaPanel project={project} onOpen={() => setActiveSchema(project)} />
               </div>
             );
           })}
         </div>
+
+        {activeSchema && (
+          <SchemaLightbox project={activeSchema} onClose={() => setActiveSchema(null)} />
+        )}
 
         {/* Footer note */}
         <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
